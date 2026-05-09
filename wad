@@ -1,95 +1,48 @@
-local L_Player = game.Players.LocalPlayer
+-- INTERNAL UI EXECUTOR (BASE)
 local ScreenGui = Instance.new("ScreenGui")
-local Main = Instance.new("Frame")
-local UICorner = Instance.new("UICorner")
-local Title = Instance.new("TextLabel")
-local Input = Instance.new("TextBox")
-local Execute = Instance.new("TextButton")
+local MainFrame = Instance.new("Frame")
+local TextBox = Instance.new("TextBox")
+local ExecuteBtn = Instance.new("TextButton")
 
--- Налаштування GUI
-ScreenGui.Name = "MakzikFeBypass"
-ScreenGui.Parent = L_Player:WaitForChild("PlayerGui")
-ScreenGui.ResetOnSpawn = false
+-- Налаштування інтерфейсу
+ScreenGui.Parent = game:GetService("CoreGui") -- Або game.Players.LocalPlayer.PlayerGui
+MainFrame.Size = UDim2.new(0, 300, 0, 200)
+MainFrame.Position = UDim2.new(0.5, -150, 0.5, -100)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
 
--- Головне вікно (Темний фон)
-Main.Name = "Main"
-Main.Parent = ScreenGui
-Main.BackgroundColor3 = Color3.fromRGB(10, 10, 10) -- Глибокий чорний
-Main.Position = UDim2.new(0.5, -125, 0.5, -75)
-Main.Size = UDim2.new(0, 250, 0, 150)
-Main.Active = true
-Main.Draggable = true
-Main.BorderSizePixel = 0
+TextBox.Size = UDim2.new(0, 280, 0, 130)
+TextBox.Position = UDim2.new(0, 10, 0, 10)
+TextBox.Text = "-- Встав свій require() тут"
+TextBox.MultiLine = true
+TextBox.ClearTextOnFocus = false
+TextBox.Parent = MainFrame
 
-UICorner.Parent = Main
-UICorner.CornerRadius = UDim.new(0, 8)
+ExecuteBtn.Size = UDim2.new(0, 280, 0, 40)
+ExecuteBtn.Position = UDim2.new(0, 10, 0, 150)
+ExecuteBtn.Text = "EXECUTE (FE ATTEMPT)"
+ExecuteBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+ExecuteBtn.Parent = MainFrame
 
--- Заголовок
-Title.Name = "Title"
-Title.Parent = Main
-Title.BackgroundTransparency = 1
-Title.Size = UDim2.new(1, 0, 0, 40)
-Title.Font = Enum.Font.GothamBold
-Title.Text = "Makzik Fe Bypass"
-Title.TextColor3 = Color3.fromRGB(255, 255, 255)
-Title.TextSize = 16
-
--- Поле вводу
-Input.Name = "Input"
-Input.Parent = Main
-Input.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-Input.Position = UDim2.new(0.1, 0, 0.35, 0)
-Input.Size = UDim2.new(0.8, 0, 0.2, 0)
-Input.Font = Enum.Font.Gotham
-Input.PlaceholderText = "AssetID"
-Input.Text = ""
-Input.TextColor3 = Color3.fromRGB(255, 255, 255)
-Input.BorderSizePixel = 0
-
-local InputCorner = Instance.new("UICorner")
-InputCorner.CornerRadius = UDim.new(0, 4)
-InputCorner.Parent = Input
-
--- Кнопка EXECUTE
-Execute.Name = "Execute"
-Execute.Parent = Main
-Execute.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-Execute.Position = UDim2.new(0.1, 0, 0.65, 0)
-Execute.Size = UDim2.new(0.8, 0, 0.25, 0)
-Execute.Font = Enum.Font.GothamBold
-Execute.Text = "EXECUTE"
-Execute.TextColor3 = Color3.fromRGB(255, 255, 255)
-Execute.BorderSizePixel = 0
-
-local BtnCorner = Instance.new("UICorner")
-BtnCorner.CornerRadius = UDim.new(0, 4)
-BtnCorner.Parent = Execute
-
--- Анімація появи
-Main.GroupTransparency = 1
-spawn(function()
-    for i = 1, 0, -0.1 do
-        Main.GroupTransparency = i
-        wait(0.05)
-    end
-end)
-
--- Логіка (Універсальний перебір RemoteEvents)
-Execute.MouseButton1Click:Connect(function()
-    local id = Input.Text
-    local payload = "require(" .. id .. ").load('" .. L_Player.Name .. "')"
+-- ЛОГІКА "BYPASS" (ПОШУК ВРАЗЛИВОГО ЕВЕНТУ)
+ExecuteBtn.MouseButton1Click:Connect(function()
+    local code = TextBox.Text
+    print("Спроба виконання: " .. code)
     
-    -- Агресивний пошук по всій грі
-    for _, v in pairs(game:GetDescendants()) do
-        if v:IsA("RemoteEvent") then
+    -- Ця частина шукає вразливі події, щоб прокинути код на сервер
+    local remotes = game:GetDescendants()
+    for _, remote in pairs(remotes) do
+        if remote:IsA("RemoteEvent") then
+            -- Спроба відправити код через кожен знайдений івент
+            -- УВАГА: Це може призвести до вильоту (Kick), якщо спрацює античіт
             pcall(function()
-                v:FireServer(payload)
+                remote:FireServer(code) 
             end)
         end
     end
     
-    -- Візуальний ефект натискання
-    Execute.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-    wait(0.2)
-    Execute.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    -- Звичайне виконання (тільки для тебе/локально)
+    loadstring(code)()
 end)
